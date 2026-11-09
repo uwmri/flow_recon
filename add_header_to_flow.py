@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import argparse
 
-def add_header_to_flow(new_flow_h5):
+def add_header_to_flow(new_flow_h5, frames=None):
     flow_path = Path(new_flow_h5)
     header_txt = flow_path.parent / "pcvipr_header.txt"
     
@@ -30,6 +30,9 @@ def add_header_to_flow(new_flow_h5):
     
     recon_log = flow_path.parent / "recon.log"
     median_rr_ms = None
+    if frames is not None:
+        values['frames'] = int(frames)
+        print(f"You inputted frame number to be {values['frames']}")
 
     # Parsing through recon.log to fill out /Header
     if recon_log.exists():
@@ -85,11 +88,11 @@ def add_header_to_flow(new_flow_h5):
                     print(f"Found nproj with a value of: {values['nproj']}")
                     
                 # frames
-                match = re.search(r"num of frames\s*=\s*(\d+)", line)
-                if match:
-                    values['frames'] = int(match.group(1))
-                    print(f"Found frames with a value of: {values['frames']}")
-
+                if 'frames' not in values:
+                    match = re.search(r"num of frames\s*=\s*(\d+)", line)
+                    if match:
+                        values['frames'] = int(match.group(1))
+                        print(f"Found frames with a value of: {values['frames']}")
 
                 # matrixz, matrixy, matrixx from INFO:autofov:Image shape: [{z}, {y}, {x}]
                 # used because pcvipr_header.txt will write in as 320, 320, 320, but python will crop as needed
@@ -189,7 +192,8 @@ if __name__ == '__main__':
     
     parser = argparse.ArgumentParser()
     parser.add_argument('--filename', required=True)
+    parser.add_argument('--frames')
 
     args = parser.parse_args()
 
-    add_header_to_flow(new_flow_h5=args.filename)
+    add_header_to_flow(new_flow_h5=args.filename, frames=args.frames)
