@@ -1126,7 +1126,7 @@ def resp_gate(mri_raw=None, resp_lower=0.0, resp_upper=0.5, resp_filter_window=1
     return mri_rawG
 
 def load_MRI_raw(h5_filename=None, max_coils=None, max_encodes=None, compress_coils=-1, 
-                 lp_frac=1.0, random_undersample=1.0, scale_kdata=True, sms_factor=-1):
+                 lp_frac=1.0, random_undersample=1.0, scale_kdata=True, sms_factor=-1, sms_fov=-1):
     logger = logging.getLogger('Load MRI data')
     with h5py.File(h5_filename, 'r') as hf:
 
@@ -1150,7 +1150,7 @@ def load_MRI_raw(h5_filename=None, max_coils=None, max_encodes=None, compress_co
                 fovx = 1
                 fovy = 1
                 fovz = 1
-            if sms_factor == -1:
+            if sms_factor == -1 and sms_fov == -1:
                 try:
                     with open(os.path.join(os.path.dirname(h5_filename), 'sms_params.txt'), 'r') as f:
                         sms_params = f.readlines()
@@ -1159,9 +1159,11 @@ def load_MRI_raw(h5_filename=None, max_coils=None, max_encodes=None, compress_co
                 except:
                     sms_factor = 1
                     sms_fov = 0
+            elif sms_factor == 1:
+                sms_fov = 0
             else:
                 sms_factor = sms_factor
-                sms_fov = 0
+                sms_fov = sms_fov
             try:
                 ix = np.squeeze(hf['Kdata'].attrs['ix'])
                 iy = np.squeeze(hf['Kdata'].attrs['iy'])

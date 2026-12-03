@@ -177,41 +177,15 @@ def calc_rx(sms_factor, slice_locs):
     
     sms = [round(slice_locs[1] - sms_height/2, 1), round(slice_locs[1] + sms_height/2, 1)]
     
-    print(f"Slice locations (mm S-I): {slice_locs}")
-    print(f"AAo radial location: {aao_rad}")
-    print(f"Tho radial location: {tho_rad}")
-    print(f"Abd radial location: {abd_rad}")
-    print(f"SMS FOV: {sms_fov} mm")
+    # print(f"AAo radial location: {aao_rad}")
+    # print(f"Tho radial location: {tho_rad}")
+    # print(f"Abd radial location: {abd_rad}")
+    print(f"Slice thickness: {slice_thickness} mm")
     print(f"Number of slices: {num_slices}")
-    print(f"SMS location: {sms}")
+    print(f"SMS FOV: {sms_fov} mm")
+    print(f"SMS prescription location: {sms}")
+    print(f"Slice locations (mm S-I): {slice_locs}")
     
-
-    # z_min = 2.0
-    # z_max = 20.0
-    # z_step = 1
-    # max_M = 100
-    # best_M = None
-    # best_z = None
-    # min_error = 99999
-    # z_vals = np.arange(z_min, z_max + z_step, z_step)
-    
-    # for z in z_vals:
-    #     for M in range(2, max_M + 1, 2): 
-    #         dummy_height = M * z
-    #         error = abs(dummy_height - scan_height)
-            
-    #         if error < min_error:
-    #             min_error = error
-    #             best_M = M
-    #             best_z = z
-    
-    # all_slice_locs = [round(slice_locs[-1] - i * sms_gap, 1) for i in range(sms_factor)]
-    # results = [round(sms_fov, 2), all_slice_locs, round(best_M), round(best_z), round(min_error, 1)]
-    # print(f"SMS FOV: {results[0]} mm")
-    # print(f"Slice locations (mm S-I): {results[1]}")
-    # print(f"Number of dummy slices: {results[2]} mm")
-    # print(f"Dummy slice thickness: {results[3]} mm")
-    # print(f"Error (each side): {results[4]} mm")
 
 if __name__ == "__main__":
 

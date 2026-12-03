@@ -14,7 +14,6 @@ from mri_raw import *
 from multi_scale_low_rank_recon import *
 from sense_recon_sms import *
 from llr_recon import *
-from llr_recon_sms import *
 from flow_processing import *
 from svt import *
 import numba as nb
@@ -112,7 +111,8 @@ if __name__ == "__main__":
     parser.add_argument('--shots_per_frame', type=int, default=2)
 
     # SMS Reconstruction
-    parser.add_argument('--sms_factor', type=int, default=-1)  # sms factor
+    parser.add_argument('--sms_factor', type=int, default=-1)  # number of slices
+    parser.add_argument('--sms_fov', type=float, default=-1)   # fov in z direction
 
     # Flow Processing
     parser.add_argument('--flow_processing', dest='flow_processing', action='store_true', default=False)
@@ -158,8 +158,10 @@ if __name__ == "__main__":
         mri_raw = load_MRI_raw(h5_filename=args.filename, max_coils=2, max_encodes=args.max_encodes)
     else:
         mri_raw = load_MRI_raw(h5_filename=args.filename, compress_coils=args.compress_coils, max_encodes=args.max_encodes, 
-                               lp_frac=args.lp_frac, random_undersample=args.random_undersample, sms_factor=args.sms_factor)
-    args.sms_factor = mri_raw.sms_factor
+                               lp_frac=args.lp_frac, random_undersample=args.random_undersample, sms_factor=args.sms_factor, sms_fov=args.sms_fov)
+    if args.sms_factor == -1:
+        args.sms_factor = mri_raw.sms_factor
+        args.sms_fov = mri_raw.sms_fov
     # Resample
     # radial3d_regrid(mri_raw)
 
@@ -410,22 +412,13 @@ if __name__ == "__main__":
     ###### LOCAL LOW RANK RECONSTRUCTION ######
     elif args.recon_type == 'llr':
         logger.info(f'Reconstruct Images ( Memory used = {mempool.used_bytes()} of {mempool.total_bytes()} )')
-        if args.sms_factor > 1:
-            img = BatchedSenseSMSRecon(mri_raw.kdata, mps=smaps,sms_factor=args.sms_factor, blips=mri_raw.sms_blips, weights=mri_raw.dcf, coord=mri_raw.coords,
-                                    device=sp.Device(args.device), lamda=args.lamda, num_enc=mri_raw.Num_Encodings,
-                                    coil_batch_size=None, max_iter=args.max_iter, batched_iter=args.max_iter,
-                                    gate_type=args.gate_type, fast_maxeig=args.fast_maxeig,
-                                    block_width=args.llr_block_width, log_folder=args.out_folder,
-                                    composite_init=False
-                                    ).run()
-        else:
-            img = BatchedSenseRecon(mri_raw.kdata, mps=smaps, weights=mri_raw.dcf, coord=mri_raw.coords,
-                                    device=sp.Device(args.device), lamda=args.lamda, num_enc=mri_raw.Num_Encodings,
-                                    coil_batch_size=args.coil_batch_size, max_iter=args.max_iter, batched_iter=args.max_iter,
-                                    gate_type=args.gate_type, fast_maxeig=args.fast_maxeig,
-                                    block_width=args.llr_block_width, log_folder=args.out_folder,
-                                    composite_init=False
-                                    ).run()
+        img = BatchedSenseRecon(mri_raw.kdata, mps=smaps, weights=mri_raw.dcf, coord=mri_raw.coords,
+                                device=sp.Device(args.device), lamda=args.lamda, num_enc=mri_raw.Num_Encodings,
+                                coil_batch_size=args.coil_batch_size, max_iter=args.max_iter, batched_iter=args.max_iter,
+                                gate_type=args.gate_type, fast_maxeig=args.fast_maxeig,
+                                block_width=args.llr_block_width, log_folder=args.out_folder,
+                                composite_init=False
+                                ).run()
         logger.info(f'Image shape {img.shape}')
         
     ###### SENSE RECONSTRUCTION ######
