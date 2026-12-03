@@ -76,7 +76,7 @@ Prescribing this sequence is kind of complicated and requires some extra time an
 4. Set the remaining imaging variables such as FOV, bandwith, VENC, etc.
 
 #### Prescribing the sequence 
-1. For the prescription of the SMS sequence, it is important to note that the slices are prescribed around the center of the displayed volume, but the height of the prescription volume does not actually affect the SMS FOV. The SMS FOV is instead controlled solely by CV29. The height of the prescription volume is controlled by the slice thickness and slices per slab options but this only affects the visual appearance of the prescription volume. Therefore, the most efficient way to prescribe the sequence is to match the visual GUI with the values specified by CV28 and CV29.
+1. For the prescription of the SMS sequence, it is important to note that the slices are prescribed around the center of the displayed volume, but the height of the prescription volume does not actually affect the SMS FOV. The SMS FOV is instead controlled solely by CV29. The height of the prescription volume is controlled by the slice thickness and slices per slab options but this only affects the visual appearance of the prescription volume. Therefore, the least confusing way to prescribe the sequence is to match the visual GUI with the values specified by CV28 and CV29.
 
 2. To match the GUI with the actual prescription volume, use this formula to calculate the required height of the prescription volume
     - Volume height = SMS FOV $\times\frac{(\text{SMS Factor} - 1)}{\text{SMS Factor}}$
@@ -84,6 +84,11 @@ Prescribing this sequence is kind of complicated and requires some extra time an
     and then use the slice thickness and slices per slab options to match this value. For simplicity, I kept the slice thickness at 2 mm and just manipulated the number of slices per slab. Slices per slab can only be an even number so in the case where the volume height did not evenly divide, I rounded up to the nearest possible number.
 
     - Ex: If SMS factor = 3 and SMS FOV = 300, then volume height = 200. With slice thickness = 2 mm, the number of slices should then be set to 100. Then the prescription UI will match such that the top slice will be acquired at the top of the volume and the bottom slice at bottom of the volume.
+
+![sms prescription](prescription.png)
+*A. Example of misleading prescription for SMS factor 3 where F = SMS FOV, S = spacing between slices, and V = Volume height. The center slice will be prescribed at the center of V but the top and bottom slices do not match where the actual slices will be prescribed according to the SMS factor and SMS FOV.*
+
+*B. Example of adjusted prescription. The height of V is adjusted via the slice thickness and slices per slab options which do not affect the actual SMS slice locations but do adjust V to visually match what is being prescribed.*
 
 3. This is fairly cumbersome to do in the moment at the scanner so I wrote a Python script to do this calculation for me. The script is located in `sms_utils.py` and takes in 
     - the SMS factor
@@ -103,6 +108,8 @@ Prescribing this sequence is kind of complicated and requires some extra time an
         Slice locations (mm S-I): [33.7, -55.4, -144.4]
     ```
     
+4. This is a very inconvenient and highly error prone method so it would be highly advisable to try and solve this issue, or at least come up with a better work around. 
+
 ## Reconstruction
 After acquisition, the PCVIPR sequence will output the raw data in a `ScanArchive.h5` file plus physiological gating track file. This format can be reconstructed using the C++ based reconstruction framework but is incompatible with this Python-based reconstruction so we need to convert this file to a more open one. We will use the C++ based reconstruction framework to do this
 
