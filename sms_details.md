@@ -21,6 +21,13 @@ $RF(t) = A(t) \sum_{n=0}^{N_s-1} e^{i(\Delta \omega_n + \phi_n)} $
 
 where $A(t)$ is a complex RF waveform and $\Delta \omega_n$ is the frequency of excited slice $n$. 
 
+### Reconstruction
+The original reconstruction framework used for this SMS sequence utilized a standard parallel imaging based reconstruction (PILS) with slices solved for independently by applying the conjugate of the CAIPI phase blip pattern during reconstruction. To improve upon this and enable constrained reconstructions for highly undersampled acquisitions, an iterative conjugate-gradient SENSE (CG-SENSE) reconstruction was implemented. This reconstruction framework was modified according to Yutzy et al. [2] to simultaneously solve for all slices in each iteration. This inverse problem is described by 
+
+$\min_x \frac{1}{2} \lVert DCFSx - y \rVert_2^2 + \frac{\lambda}{2}\left\Vert x \right\Vert_2^2 $
+
+where $D$ is the density compensation factor, $C$ are the conjugate phase blips for each slice, $F$ is the nonuniform Fourier transform, $S$ are multichannel coil sensitivity maps, $x$ is the estimated image, $y$ is the acquired k-space data, and $\lambda$ is the regularization parameter.
+
 [1] K. Setsompop, B. A. Gagoski, J. R. Polimeni, T. Witzel, V. J. Wedeen, and
 L. L. Wald, “Blipped-Controlled Aliasing in Parallel Imaging (blipped-CAIPI) for
 simultaneous multi-slice EPI with reduced g-factor penalty,” Magnetic Resonance
@@ -31,14 +38,6 @@ in Medicine, vol. 67, no. 5, pp. 1210–1224, May 2012, issn: 0740-3194. doi:
 slice parallel imaging using radial CAIPIRINHA,” Magnetic Resonance in Medicine,
 vol. 65, no. 6, pp. 1630–1637, Jun. 2011, issn: 1522-2594. doi: 10.1002/mrm.22752
 PMID: 21287592.
-
-
-### Reconstruction
-The original reconstruction framework used for this SMS sequence utilized a standard parallel imaging based reconstruction (PILS) with slices solved for independently by applying the conjugate of the CAIPI phase blip pattern during reconstruction. To improve upon this and enable constrained reconstructions for highly undersampled acquisitions, an iterative conjugate-gradient SENSE (CG-SENSE) reconstruction was implemented. This reconstruction framework was modified according to Yutzy et al. [2] to simultaneously solve for all slices in each iteration. This inverse problem is described by 
-
-$\min_x \frac{1}{2} \lVert DCFSx - y \rVert_2^2 + \frac{\lambda}{2}\left\Vert x \right\Vert_2^2 $
-
-where $D$ is the density compensation factor, $C$ are the conjugate phase blips for each slice, $F$ is the nonuniform Fourier transform, $S$ are multichannel coil sensitivity maps, $x$ is the estimated image, $y$ is the acquired k-space data, and $\lambda$ is the regularization parameter.
 
 ## Pulse Sequence 
 The SMS pulse sequence is currently implemented as a modification of the main PCVIPR PSD and is stored in the `sms_2d` branch of the ViprGit repository. This code is currently not stored on GitHub due to containing proprietary GE code so the remote repository I pulled from is stored on the Radiology network at `CVMRIGroup/Software/PSD/ViprGit`. A copy of the local repository with the working `sms_2d` branch is currently located right next to it at `CVMRIGroup/Software/PSD/ViprGit_SMS`.
@@ -61,10 +60,10 @@ Prescribing this sequence is kind of complicated and requires some extra time an
     - PSD Name: `/usr/g/M/naren_sms/pcvipr` (or whatever folder you've put the SMS psd files in)
     
     You might need to copy and paste the sequence to force it to reload after adjusting this
-3. Now the seqeunce is set to PCVIPR. Under the Advanced tab you will need to set a couple of control variables to set up the SMS acquisition. 
-    - CV0: 28 (should read SMS 2DPC)
+3. Now the sequence is set to PCVIPR. Under the Advanced tab you will need to set a couple of control variables to set up the SMS acquisition. 
+    - CV0: 28 (sequence mode, should read SMS 2DPC)
     - CV5: 9426 (if you're using the autorecon script I wrote, else just 9412 to do the usual data copying)
-    - CV6: 1 (enables the 2D flag)
+    - CV6: 1 (enables the internal 2D flag)
     - CV11: 9 (golden angle sampling)
     - CV14: 1 (turns on 2D radial trajectory)
     - CV17: number of radial projections
@@ -73,7 +72,7 @@ Prescribing this sequence is kind of complicated and requires some extra time an
     
     You might need to copy and paste the seqeunce again to force it to reload after setting CV0.
 
-4. Set the remaining imaging variables such as FOV, bandwith, VENC, etc.
+4. Set the remaining imaging variables such as FOV, bandwidth, VENC, etc.
 
 #### Prescribing the sequence 
 1. For the prescription of the SMS sequence, it is important to note that the slices are prescribed around the center of the displayed volume, but the height of the prescription volume does not actually affect the SMS FOV. The SMS FOV is instead controlled solely by CV29. The height of the prescription volume is controlled by the slice thickness and slices per slab options but this only affects the visual appearance of the prescription volume. Therefore, the least confusing way to prescribe the sequence is to match the visual GUI with the values specified by CV28 and CV29.
@@ -90,7 +89,7 @@ Prescribing this sequence is kind of complicated and requires some extra time an
 
 *B. Example of adjusted prescription. The height of V is adjusted via the slice thickness and slices per slab options which do not affect the actual SMS slice locations but do adjust V to visually match what is being prescribed.*
 
-3. This is fairly cumbersome to do in the moment at the scanner so I wrote a Python script to do this calculation for me. The script is located in `sms_utils.py` and takes in 
+3. This is fairly cumbersome to do on the spot at the scanner so I wrote a Python script to do this calculation for me. The script is located in `sms_utils.py` and takes in 
     - the SMS factor
     - the desired locations of the top and bottom slices (according to the S/I values listed under Start and End where S is positive and I is negative) 
 
@@ -107,8 +106,9 @@ Prescribing this sequence is kind of complicated and requires some extra time an
         SMS prescription location: [-144.4, 33.6]
         Slice locations (mm S-I): [33.7, -55.4, -144.4]
     ```
+    For my research purposes, I was comparing the SMS sequence with 2D single slice product sequences so I ran those first, got the prescription Start/End locations, and then fed those into my script to decide how to adjust the SMS FOV to match those slice locaitons. I think this is a good idea in general to do as these SMS images are reconstructed offline and the product sequences function also function as a quick check that you're prescribing in the correct anatomical locations.
     
-4. This is a very inconvenient and highly error prone method so it would be highly advisable to try and solve this issue, or at least come up with a better work around. 
+4. Overall, this is a very inconvenient and highly error prone method of prescription so it would be advisable to try and solve this issue, especially if you're considering on implementing this sequence clinically. Ideally, PCVIPR's 2D mode could be fixed such that this could be prescribed as a normal 2D multislice acquisition like the product SMS sequences.
 
 ## Reconstruction
 After acquisition, the PCVIPR sequence will output the raw data in a `ScanArchive.h5` file plus physiological gating track file. This format can be reconstructed using the C++ based reconstruction framework but is incompatible with this Python-based reconstruction so we need to convert this file to a more open one. We will use the C++ based reconstruction framework to do this
@@ -130,7 +130,7 @@ After acquisition, the PCVIPR sequence will output the raw data in a `ScanArchiv
 
 3. To run a recon, use the `llr_recon_flow.py` file and pass in the `--filename <path/to/MRI_Raw.h5>` argument.
 
-    Ex: `python llr_recon_flow.py --filename MRI_Raw.h5 --gate_type ecg --frames 40 --resp_gate --resp_filter_window 5 --venc 1500 --smap_type lowres --lp_frac 0.65 --coil_batch_size 20 --compress_coils 20 --flow_processing --recon_type sense --max_iter 30 --lamda 0.0001 --c_format --device 0`
+    Ex: `python llr_recon_flow.py --filename MRI_Raw.h5 --sms_factor 3 --sms_fov 312 --gate_type ecg --frames 40 --resp_gate --resp_filter_window 5 --venc 1500 --smap_type lowres --lp_frac 0.65 --coil_batch_size 20 --compress_coils 20 --flow_processing --recon_type sense --max_iter 30 --lamda 0.0001 --c_format --device 0`
 
     - Note: as of the writing of this document, the SMS reconstruction is compatible with the following recon types: pils, sense, wavelet.
     
